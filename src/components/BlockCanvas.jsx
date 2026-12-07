@@ -4,7 +4,7 @@ import { store } from '@/api/firebaseClient';
 import { editDb } from '@/api/editor';
 import { useAdmin } from '@/lib/AdminContext';
 import { Button } from '@/components/ui/button';
-import ResizableImage from './ResizableImage';
+import ImageBlock from './ImageBlock';
 import { Plus, Type, Table2, ImageIcon, Link2, FileDown } from 'lucide-react';
 import ArchiveTable from './ArchiveTable';
 import { KeyTermHtml } from '@/lib/glossary';
@@ -14,47 +14,6 @@ import BlockToolbar from './BlockToolbar';
 import BlockForm from './editor/BlockForm';
 import MoveBlockDialog from './editor/MoveBlockDialog';
 import { makeDroppableId } from '@/lib/blockDnd';
-
-function ImageBlock({ b }) {
-  const layout = b.image_layout || 'full';
-  const hasText = !!b.html && b.html.replace(/<[^>]*>/g, '').trim().length > 0;
-  const widthPct = b.image_width ?? 100;
-
-  const figure = (w) => (
-    <ResizableImage src={b.image_url} alt={b.caption || b.title || ''} caption={b.caption} widthPct={w} />
-  );
-
-  if (layout === 'top' && hasText) {
-    return (
-      <div className="space-y-8 md:space-y-10">
-        {figure(widthPct)}
-        <KeyTermHtml className="prose-archive min-w-0" html={b.html} />
-      </div>
-    );
-  }
-
-  if (layout === 'full' || !hasText) {
-    return figure(widthPct);
-  }
-
-  const textEl = <KeyTermHtml className="prose-archive min-w-0" html={b.html} />;
-
-  return (
-    <div className={`grid gap-8 md:gap-10 items-start overflow-hidden ${layout === 'left' ? 'md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]' : 'md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]'}`}>
-      {layout === 'left' ? (
-        <>
-          {figure(100)}
-          {textEl}
-        </>
-      ) : (
-        <>
-          {textEl}
-          {figure(100)}
-        </>
-      )}
-    </div>
-  );
-}
 
 export default function BlockCanvas({ section, sub, caseStudy, module, emptyLabel = 'Nothing here yet.', tableFlashcards = false }) {
   const { editMode } = useAdmin();
@@ -87,6 +46,12 @@ export default function BlockCanvas({ section, sub, caseStudy, module, emptyLabe
     else await editDb.ContentBlock.create({ ...data, section, sub, case_study: caseStudy || 'all', module: module || 'all', order: blocks.length });
     setEditing(null);
     load();
+  };
+
+  // drag the blue handles on an image (in edit mode) to resize it; the new width is saved straight away
+  const resizeImage = async (id, fields) => {
+    setBlocks((list) => list.map((x) => (x.id === id ? { ...x, ...fields } : x)));
+    try { await editDb.ContentBlock.update(id, fields); } catch { load(); }
   };
 
   const remove = async (id) => {
@@ -145,7 +110,9 @@ export default function BlockCanvas({ section, sub, caseStudy, module, emptyLabe
                     {b.kind === 'table' && tableFlashcards && canFlashcard(b.rows) && <TableFlashcards rows={b.rows} title={b.title} />}
                     {b.kind === 'table' && <ArchiveTable rows={b.rows} />}
 
-                    {b.kind === 'image' && b.image_url && <ImageBlock b={b} />}
+                    {b.kind === 'image' && b.image_url && (
+                      <ImageBlock b={b} editable={editMode} onCommit={(fields) => resizeImage(b.id, fields)} />
+                    )}
 
                     {b.kind === 'file' && b.file_url && (
                       <div className="space-y-2">
