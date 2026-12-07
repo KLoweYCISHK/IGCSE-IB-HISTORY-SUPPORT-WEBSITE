@@ -70,6 +70,23 @@ const PLACEMENTS = [
   ['right', 'Right'],
 ];
 
+// Type an exact width; it is applied when you press Enter or click away.
+function PercentBox({ value, onCommit }) {
+  const [text, setText] = useState(String(value));
+  useEffect(() => { setText(String(value)); }, [value]);
+  const commit = () => { const n = Number(text); if (text !== '' && Number.isFinite(n)) onCommit(n); else setText(String(value)); };
+  return (
+    <input
+      type="number" min={5} max={100} value={text}
+      onChange={(e) => setText(e.target.value)}
+      onBlur={commit}
+      onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); commit(); } }}
+      aria-label="Image width in percent"
+      className="w-14 rounded border border-border bg-background px-1.5 py-0.5 text-right font-mono tabular-nums"
+    />
+  );
+}
+
 // Shown over a clicked picture: drag the corner or the slider to resize it, choose where it sits, or delete it.
 // The picture itself can be dragged to any place in the notes.
 function ImageControls({ quill, node, wrapper, onClose }) {
@@ -125,8 +142,9 @@ function ImageControls({ quill, node, wrapper, onClose }) {
         <span className="text-muted-foreground">Drag the picture to move it</span>
         <label className="flex items-center gap-2 font-medium">
           Size
-          <input type="range" min={5} max={100} step={1} value={pct} onChange={(e) => setWidth(e.target.value)} className="w-32 accent-[#1D4ED8]" />
-          <span className="w-9 font-mono tabular-nums">{pct}%</span>
+          <input type="range" min={5} max={100} step={1} value={Math.round(pct)} onChange={(e) => setWidth(e.target.value)} className="w-32 accent-[#1D4ED8]" />
+          <PercentBox value={Math.round(pct)} onCommit={setWidth} />
+          <span className="font-mono">%</span>
         </label>
         <div className="flex items-center gap-1">
           <span className="font-medium mr-1">Position</span>

@@ -10,10 +10,13 @@ export default function ImageUploadField({ value, onChange, label = 'Image' }) {
   const handleFile = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    e.target.value = '';
     setBusy(true);
-    const { file_url } = await uploadFile({ file });
-    onChange(file_url);
-    setBusy(false);
+    try {
+      const { file_url } = await uploadFile({ file });
+      onChange(file_url);
+    } catch { /* uploadFile has already told the teacher what went wrong */ }
+    finally { setBusy(false); }
   };
 
   return (
