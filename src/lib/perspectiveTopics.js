@@ -91,3 +91,27 @@ export function maskSchools(text, unit) {
 
 // students judge how convincing each perspective is when they add it
 export const CONVINCING_LEVELS = ['Very convincing', 'Partly convincing', 'Not very convincing'];
+
+// The short claim at the start of an idea ("Emancipation forced by crisis: …" → "Emancipation forced by crisis").
+export function headline(item) {
+  const text = String(item.argument || '').trim();
+  const i = text.indexOf(':');
+  if (i > 0 && i <= 90) return text.slice(0, i).trim();
+  const first = text.split(/(?<=[.!?])\s/)[0] || text;
+  return first.length > 120 ? `${first.slice(0, 117).trimEnd()}…` : first;
+}
+
+// The limitation part of a "• Strength: … • Limitation: …" evaluation.
+export function limitationOf(item) {
+  const m = String(item.evaluation || '').match(/Limitation:\s*([\s\S]*?)(?:\s*•\s*Strength:|$)/i);
+  return m ? m[1].trim() : '';
+}
+
+// Worked examples for the answer builder. Sides are set by school, so they apply to any idea of that school.
+export const EXAMPLE_QUESTIONS = {
+  'Alexander II': {
+    question: 'How far did Alexander II deserve the title “Tsar Liberator”?',
+    sides: { Liberal: 'for', Marxist: 'against', Soviet: 'against', Revisionist: 'against' },
+    tip: 'Liberal historians see a genuine reformer, so they argue for. Marxist and revisionist historians argue he reformed to protect the autocracy or the state, so they argue against. Decide for yourself where any other school fits.',
+  },
+};

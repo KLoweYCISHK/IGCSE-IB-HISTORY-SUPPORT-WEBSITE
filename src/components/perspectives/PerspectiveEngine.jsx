@@ -13,6 +13,8 @@ import PerspectiveFlashcards from './PerspectiveFlashcards';
 import PerspectiveQuiz from './PerspectiveQuiz';
 import CompareDialog from './CompareDialog';
 import AddPerspectiveDialog from './AddPerspectiveDialog';
+import TopicStudy from './TopicStudy';
+import SavedPlans from './SavedPlans';
 
 const MODES = [
   { key: 'browse', label: 'Browse', icon: LayoutGrid },
@@ -44,6 +46,8 @@ export default function PerspectiveEngine({ unit }) {
   const [editing, setEditing] = useState(null);
   const [compare, setCompare] = useState([]);
   const [compareOpen, setCompareOpen] = useState(false);
+  const [planToOpen, setPlanToOpen] = useState(null);
+  const clearPlanToOpen = useCallback(() => setPlanToOpen(null), []);
 
   const load = useCallback(async () => {
     try { setItems(await store.entities.Perspective.filter({ unit }, '-created_date')); }
@@ -63,6 +67,13 @@ export default function PerspectiveEngine({ unit }) {
     items.forEach((i) => { counts[i.topic] = (counts[i.topic] || 0) + 1; });
     return counts;
   }, [items]);
+  // Browse works one topic at a time; "All topics" is only offered for flashcards, quiz and the toolkit.
+  const defaultTopic = useMemo(
+    () => UNITS[unit].topics.find((t) => items.some((i) => i.topic === t)) || UNITS[unit].topics[0],
+    [items, unit]
+  );
+  const activeTopic = mode === 'browse' && topic === 'all' ? defaultTopic : topic;
+
   const schools = useMemo(() => {
     const known = UNITS[unit].schools || [];
     const present = [...new Set(items.map(schoolOf).filter(Boolean))];
@@ -71,12 +82,12 @@ export default function PerspectiveEngine({ unit }) {
 
   const filtered = useMemo(
     () => items.filter((i) =>
-      (topic === 'all' || i.topic === topic) &&
+      (activeTopic === 'all' || i.topic === activeTopic) &&
       (school === 'all' || schoolOf(i) === school) &&
       (mode !== 'saved' || saved[i.id]) &&
       matchesQuery([i.name, i.topic, i.argument, i.evaluation, i.source_text, schoolOf(i)].filter(Boolean).join(' '), query)
     ),
-    [items, topic, school, query, mode, saved]
+    [items, activeTopic, school, query, mode, saved]
   );
 
   // browse view is grouped by school of thought, so students learn which ideas belong together
@@ -121,9 +132,9 @@ export default function PerspectiveEngine({ unit }) {
             placeholder="Search schools of thought, ideas, historians…" className="pl-11 h-12 text-base bg-background" />
         </div>
         <div className="flex flex-wrap gap-2" aria-label="Filter by topic">
-          <Chip active={topic === 'all'} onClick={() => setTopic('all')}>All topics</Chip>
+          {mode !== 'browse' && <Chip active={activeTopic === 'all'} onClick={() => setTopic('all')}>All topics</Chip>}
           {UNITS[unit].topics.map((t) => (
-            <Chip key={t} active={topic === t} onClick={() => setTopic(topic === t ? 'all' : t)}>
+            <Chip key={t} active={activeTopic === t} onClick={() => setTopic(mode === 'browse' || activeTopic !== t ? t : 'all')}>
               {t}{topicCounts[t] ? ` · ${topicCounts[t]}` : ''}
             </Chip>
           ))}
@@ -143,10 +154,26 @@ export default function PerspectiveEngine({ unit }) {
         <PerspectiveFlashcards items={filtered} />
       ) : mode === 'quiz' ? (
         <PerspectiveQuiz items={filtered} pool={items} />
+      ) : mode === 'browse' ? (
+        <TopicStudy
+          unit={unit}
+          topic={activeTopic}
+          items={filtered}
+          builderItems={items.filter((i) => i.topic === activeTopic)}
+          query={query}
+          canManage={(item) => isAdmin || (user && item.created_by_id === user.id)}
+          onEdit={(item) => setEditing(item)}
+          onDelete={async (item) => { await (getEditPassword() ? editDb : store.entities).Perspective.delete(item.id); load(); }}
+          compare={compare}
+          onCompare={toggleCompare}
+          planToOpen={planToOpen}
+          onPlanOpened={clearPlanToOpen}
+        />
       ) : (
         <>
+          <SavedPlans unit={unit} onOpen={(plan) => { setTopic(plan.topic); setMode('browse'); setPlanToOpen(plan); }} />
           <p className="chrono-eyebrow">
-            {filtered.length} idea{filtered.length === 1 ? '' : 's'}{topic !== 'all' ? ` · ${topic}` : ''}{school !== 'all' ? ` · ${school}` : ''}
+            {filtered.length} idea{filtered.length === 1 ? '' : 's'}{activeTopic !== 'all' ? ` · ${activeTopic}` : ''}{school !== 'all' ? ` · ${school}` : ''}
           </p>
           {filtered.length === 0 ? (
             <p className="text-foreground/60">

@@ -25,7 +25,7 @@ export default function ProgressTransfer() {
         <DialogContent className="max-w-lg">
           <DialogHeader>
             <DialogTitle className="font-display text-2xl">Move my progress</DialogTitle>
-            <DialogDescription>Your ticks, saved historians and flashcard progress are stored on this device only. Copy this code and paste it on your other device.</DialogDescription>
+            <DialogDescription>Your ticks, saved historians, flashcard progress, evidence and answer plans are stored on this device only. Copy this code and paste it on your other device.</DialogDescription>
           </DialogHeader>
           <div className="space-y-5">
             <div className="space-y-2">
