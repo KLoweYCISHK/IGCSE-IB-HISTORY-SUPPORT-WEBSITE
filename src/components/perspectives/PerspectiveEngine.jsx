@@ -4,7 +4,7 @@ import { editDb, getEditPassword } from '@/api/editor';
 import { useAdmin } from '@/lib/AdminContext';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Plus, Search, LayoutGrid, Layers, CircleHelp, Star, X } from 'lucide-react';
+import { Plus, Search, LayoutGrid, Layers, CircleHelp, Star, X, Pencil } from 'lucide-react';
 import { UNITS, schoolOf, historianName, questionsFor } from '@/lib/perspectiveTopics';
 import { matchesQuery } from '@/lib/highlight';
 import { useProgress } from '@/lib/progress';
@@ -15,6 +15,8 @@ import CompareDialog from './CompareDialog';
 import AddPerspectiveDialog from './AddPerspectiveDialog';
 import TopicStudy from './TopicStudy';
 import SavedPlans from './SavedPlans';
+import QuestionsEditor from './QuestionsEditor';
+import { useTopicQuestions } from '@/lib/topicQuestions';
 
 const MODES = [
   { key: 'browse', label: 'Browse', icon: LayoutGrid },
@@ -35,7 +37,8 @@ function Chip({ active, onClick, children }) {
 }
 
 export default function PerspectiveEngine({ unit }) {
-  const { isAdmin, user } = useAdmin();
+  const { isAdmin, editMode, user } = useAdmin();
+  const [editingQuestions, setEditingQuestions] = useState(false);
   const { saved } = useProgress();
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -77,7 +80,11 @@ export default function PerspectiveEngine({ unit }) {
   useEffect(() => { setQuestion('all'); }, [activeTopic]);
 
   // question headings for the chosen topic, used as filter chips
-  const questions = useMemo(() => (activeTopic === 'all' ? [] : questionsFor(activeTopic, items)), [activeTopic, items]);
+  const savedQuestions = useTopicQuestions(unit, activeTopic);
+  const questions = useMemo(
+    () => (activeTopic === 'all' ? [] : questionsFor(activeTopic, items, savedQuestions.list)),
+    [activeTopic, items, savedQuestions.list]
+  );
 
   const schools = useMemo(() => {
     const known = UNITS[unit].schools || [];
@@ -145,11 +152,17 @@ export default function PerspectiveEngine({ unit }) {
             </Chip>
           ))}
         </div>
-        {questions.length > 0 && (
+        {activeTopic !== 'all' && (questions.length > 0 || editMode) && (
           <div className="flex flex-wrap items-center gap-2" aria-label="Filter by question">
             <span className="chrono-eyebrow mr-1">Question</span>
-            <Chip active={question === 'all'} onClick={() => setQuestion('all')}>All</Chip>
+            {questions.length > 0 && <Chip active={question === 'all'} onClick={() => setQuestion('all')}>All</Chip>}
             {questions.map((q) => <Chip key={q} active={question === q} onClick={() => setQuestion(question === q ? 'all' : q)}>{q}</Chip>)}
+            {editMode && (
+              <button onClick={() => setEditingQuestions(true)}
+                className="inline-flex items-center gap-1.5 min-h-[40px] rounded-full border border-dashed border-[#1D4ED8] px-4 text-sm font-semibold text-[#1D4ED8] hover:bg-[#1D4ED8]/10">
+                <Pencil className="w-4 h-4" /> {questions.length ? 'Edit questions' : `Add questions for ${activeTopic}`}
+              </button>
+            )}
           </div>
         )}
         {schools.length > 0 && (
@@ -173,6 +186,8 @@ export default function PerspectiveEngine({ unit }) {
           topic={activeTopic}
           items={filtered}
           builderItems={items.filter((i) => i.topic === activeTopic)}
+          questions={questions}
+          editMode={editMode}
           query={query}
           canManage={(item) => isAdmin || (user && item.created_by_id === user.id)}
           onEdit={(item) => setEditing(item)}
@@ -235,6 +250,17 @@ export default function PerspectiveEngine({ unit }) {
           <button onClick={() => setCompare([])} aria-label="Clear comparison" className="p-2 rounded-full hover:bg-white/10"><X className="w-4 h-4" /></button>
         </div>
       )}
+
+      <QuestionsEditor
+        open={editingQuestions}
+        onOpenChange={setEditingQuestions}
+        unit={unit}
+        topic={activeTopic}
+        metaId={savedQuestions.id}
+        list={questions}
+        items={items}
+        onSaved={() => { savedQuestions.reload(); load(); }}
+      />
 
       <CompareDialog items={compare} open={compareOpen && compare.length === 2} onOpenChange={setCompareOpen} />
 
