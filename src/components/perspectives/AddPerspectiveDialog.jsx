@@ -6,7 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { UNITS } from '@/lib/perspectiveTopics';
+import { UNITS, PERSPECTIVE_TYPES, questionsFor, cardName } from '@/lib/perspectiveTopics';
 
 // "  structuralist " → "Structuralist"; a typed school that matches a listed one takes the listed spelling,
 // so the same school is never split into two groups.
@@ -17,7 +17,8 @@ function tidySchool(typed, listed) {
 }
 
 // `schools` (optional): schools of thought already used in the bank, so ones students typed earlier appear in the list.
-export default function AddPerspectiveDialog({ open, onOpenChange, unit, initial, onSaved, schools = [] }) {
+// `items` (optional): the unit's cards, for the question list and the "Challenged by" choice.
+export default function AddPerspectiveDialog({ open, onOpenChange, unit, initial, onSaved, schools = [], items = [] }) {
   const [draft, setDraft] = useState({});
   const [saving, setSaving] = useState(false);
   const [ownSchool, setOwnSchool] = useState(false);
@@ -33,6 +34,8 @@ export default function AddPerspectiveDialog({ open, onOpenChange, unit, initial
   const effectiveUnit = draft.unit || unit;
   const unitSchools = UNITS[effectiveUnit]?.schools || [];
   const schoolOptions = [...unitSchools, ...schools.filter((s) => !unitSchools.includes(s))];
+  const questionOptions = draft.topic ? questionsFor(draft.topic, items) : [];
+  const rivals = items.filter((i) => i.topic === draft.topic && i.id !== draft.id);
 
   const submit = async () => {
     setSaving(true);
@@ -81,6 +84,18 @@ export default function AddPerspectiveDialog({ open, onOpenChange, unit, initial
               </SelectContent>
             </Select>
           </div>
+          {questionOptions.length > 0 && (
+            <div className="space-y-1.5">
+              <p className="chrono-eyebrow">Question</p>
+              <Select value={draft.question || 'none'} onValueChange={(v) => set('question', v === 'none' ? '' : v)}>
+                <SelectTrigger><SelectValue placeholder="Choose a question" /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">Not sure / none</SelectItem>
+                  {questionOptions.map((q) => <SelectItem key={q} value={q}>{q}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
           <div className="space-y-1.5">
             <p className="chrono-eyebrow">School of thought</p>
             <Select
@@ -99,16 +114,48 @@ export default function AddPerspectiveDialog({ open, onOpenChange, unit, initial
             )}
           </div>
           <div className="space-y-1.5">
-            <p className="chrono-eyebrow">The idea</p>
-            <Textarea rows={5} value={draft.argument || ''} onChange={(e) => set('argument', e.target.value)} placeholder="Summarise what this school of thought argues, in your own words…" />
+            <p className="chrono-eyebrow">The argument</p>
+            <Textarea rows={3} value={draft.argument || ''} onChange={(e) => set('argument', e.target.value)} placeholder="One sentence: what does this perspective argue?" />
           </div>
+          <div className="space-y-1.5">
+            <p className="chrono-eyebrow">Their reasoning</p>
+            <Input value={draft.reasoning || ''} onChange={(e) => set('reasoning', e.target.value)} placeholder="One line: the historian's own key evidence" />
+          </div>
+          <div className="grid sm:grid-cols-2 gap-4">
+            <div className="space-y-1.5">
+              <p className="chrono-eyebrow">Verdict</p>
+              <Input maxLength={24} value={draft.verdict || ''} onChange={(e) => set('verdict', e.target.value)} placeholder="1–2 words, e.g. Liberator" />
+            </div>
+            <div className="space-y-1.5">
+              <p className="chrono-eyebrow">Type</p>
+              <Select value={draft.type || 'none'} onValueChange={(v) => set('type', v === 'none' ? '' : v)}>
+                <SelectTrigger><SelectValue placeholder="Historian or contemporary" /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">Not sure</SelectItem>
+                  {PERSPECTIVE_TYPES.map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+          {rivals.length > 0 && (
+            <div className="space-y-1.5">
+              <p className="chrono-eyebrow">Challenged by</p>
+              <Select value={draft.challengedBy || 'none'} onValueChange={(v) => set('challengedBy', v === 'none' ? '' : v)}>
+                <SelectTrigger><SelectValue placeholder="Choose the opposing card" /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">None</SelectItem>
+                  {rivals.map((i) => <SelectItem key={i.id} value={i.id}>{cardName(i)}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
           <div className="space-y-1.5">
             <p className="chrono-eyebrow">Evaluation</p>
             <Textarea rows={4} value={draft.evaluation || ''} onChange={(e) => set('evaluation', e.target.value)} placeholder="How convincing is this perspective? What evidence supports this view? What does it leave out or play down? Who wrote it, when, and why might that shape it?" />
           </div>
           <div className="space-y-1.5">
-            <p className="chrono-eyebrow">Example historian</p>
-            <Input value={draft.name || ''} onChange={(e) => set('name', e.target.value)} placeholder="e.g. Richard Pipes" />
+            <p className="chrono-eyebrow">Historian</p>
+            <Input value={draft.historian ?? draft.name ?? ''} onChange={(e) => setDraft((d) => ({ ...d, historian: e.target.value, name: e.target.value }))} placeholder="Name and date, e.g. Mosse (1958)" />
           </div>
           <div className="space-y-1.5">
             <p className="chrono-eyebrow">Where did you find it?</p>

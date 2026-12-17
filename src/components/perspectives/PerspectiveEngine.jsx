@@ -5,7 +5,7 @@ import { useAdmin } from '@/lib/AdminContext';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Plus, Search, LayoutGrid, Layers, CircleHelp, Star, X } from 'lucide-react';
-import { UNITS, schoolOf } from '@/lib/perspectiveTopics';
+import { UNITS, schoolOf, historianName, questionsFor } from '@/lib/perspectiveTopics';
 import { matchesQuery } from '@/lib/highlight';
 import { useProgress } from '@/lib/progress';
 import PerspectiveCard from './PerspectiveCard';
@@ -43,6 +43,7 @@ export default function PerspectiveEngine({ unit }) {
   const [query, setQuery] = useState('');
   const [topic, setTopic] = useState('all');
   const [school, setSchool] = useState('all');
+  const [question, setQuestion] = useState('all');
   const [editing, setEditing] = useState(null);
   const [compare, setCompare] = useState([]);
   const [compareOpen, setCompareOpen] = useState(false);
@@ -54,7 +55,7 @@ export default function PerspectiveEngine({ unit }) {
     finally { setLoading(false); }
   }, [unit]);
 
-  useEffect(() => { setQuery(''); setTopic('all'); setSchool('all'); setCompare([]); load(); }, [load]);
+  useEffect(() => { setQuery(''); setTopic('all'); setSchool('all'); setQuestion('all'); setCompare([]); load(); }, [load]);
 
   useEffect(() => {
     const handler = () => load();
@@ -73,6 +74,10 @@ export default function PerspectiveEngine({ unit }) {
     [items, unit]
   );
   const activeTopic = mode === 'browse' && topic === 'all' ? defaultTopic : topic;
+  useEffect(() => { setQuestion('all'); }, [activeTopic]);
+
+  // question headings for the chosen topic, used as filter chips
+  const questions = useMemo(() => (activeTopic === 'all' ? [] : questionsFor(activeTopic, items)), [activeTopic, items]);
 
   const schools = useMemo(() => {
     const known = UNITS[unit].schools || [];
@@ -84,10 +89,11 @@ export default function PerspectiveEngine({ unit }) {
     () => items.filter((i) =>
       (activeTopic === 'all' || i.topic === activeTopic) &&
       (school === 'all' || schoolOf(i) === school) &&
+      (question === 'all' || activeTopic === 'all' || i.question === question) &&
       (mode !== 'saved' || saved[i.id]) &&
-      matchesQuery([i.name, i.topic, i.argument, i.evaluation, i.source_text, schoolOf(i)].filter(Boolean).join(' '), query)
+      matchesQuery([i.name, historianName(i), i.topic, i.question, i.argument, i.reasoning, i.verdict, i.type, i.evaluation, i.source_text, schoolOf(i)].filter(Boolean).join(' '), query)
     ),
-    [items, activeTopic, school, query, mode, saved]
+    [items, activeTopic, school, question, query, mode, saved]
   );
 
   // browse view is grouped by school of thought, so students learn which ideas belong together
@@ -139,6 +145,13 @@ export default function PerspectiveEngine({ unit }) {
             </Chip>
           ))}
         </div>
+        {questions.length > 0 && (
+          <div className="flex flex-wrap items-center gap-2" aria-label="Filter by question">
+            <span className="chrono-eyebrow mr-1">Question</span>
+            <Chip active={question === 'all'} onClick={() => setQuestion('all')}>All</Chip>
+            {questions.map((q) => <Chip key={q} active={question === q} onClick={() => setQuestion(question === q ? 'all' : q)}>{q}</Chip>)}
+          </div>
+        )}
         {schools.length > 0 && (
           <div className="flex flex-wrap items-center gap-2" aria-label="Filter by school of thought">
             <span className="chrono-eyebrow mr-1">School</span>
@@ -168,6 +181,7 @@ export default function PerspectiveEngine({ unit }) {
           onCompare={toggleCompare}
           planToOpen={planToOpen}
           onPlanOpened={clearPlanToOpen}
+          onReload={load}
         />
       ) : (
         <>
@@ -230,6 +244,7 @@ export default function PerspectiveEngine({ unit }) {
         unit={unit}
         initial={editing}
         schools={schools}
+        items={items}
         onSaved={load}
       />
     </div>

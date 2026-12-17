@@ -14,7 +14,7 @@ export const UNITS = {
       "Lenin's rule",
       "Stalin's rise to power",
     ],
-    schools: ['Liberal', 'Soviet', 'Marxist', 'Libertarian', 'Revisionist', 'Post-revisionist'],
+    schools: ['Liberal', 'Marxist', 'Revisionist', 'Social history', 'Conservative', 'Soviet', 'Libertarian', 'Post-revisionist'],
   },
   cold_war: {
     label: 'The Cold War',
@@ -47,6 +47,7 @@ export function schoolOf(item) {
 
 // "Richard Pipes — Liberal school" → "Richard Pipes"
 export function historianName(item) {
+  if (item.historian) return String(item.historian).trim();
   return (item.name || '').split(/\s+[—–-]\s+|\s*\(/)[0].trim() || item.name || '';
 }
 
@@ -57,6 +58,8 @@ const SCHOOL_STYLES = [
   'bg-teal-100 text-teal-900',
   'bg-purple-100 text-purple-900',
   'bg-rose-100 text-rose-900',
+  'bg-emerald-100 text-emerald-900',
+  'bg-amber-100 text-amber-900',
   'bg-slate-200 text-slate-900',
 ];
 export function schoolStyle(unit, school) {
@@ -115,3 +118,24 @@ export const EXAMPLE_QUESTIONS = {
     tip: 'Liberal historians see a genuine reformer, so they argue for. Marxist and revisionist historians argue he reformed to protect the autocracy or the state, so they argue against. Decide for yourself where any other school fits.',
   },
 };
+
+// The question headings each topic's cards are grouped under, in teaching order.
+export const TOPIC_QUESTIONS = {
+  'Alexander II': ['Why did he reform?', 'Liberation or control?', 'Alexander himself', 'Turning point?', 'Consequences'],
+};
+
+export const PERSPECTIVE_TYPES = ['Historian', 'Contemporary'];
+
+// Question headings for a topic: the set ones first, then any others used on its cards.
+export function questionsFor(topic, items = []) {
+  const set = TOPIC_QUESTIONS[topic] || [];
+  const used = [...new Set(items.filter((i) => i.topic === topic && i.question).map((i) => i.question))];
+  return [...set, ...used.filter((q) => !set.includes(q))];
+}
+
+// How a card is named in links, e.g. "Overrated · Moon, The Abolition of Serfdom in Russia (2001)".
+export function cardName(item) {
+  if (!item) return '';
+  const who = historianName(item);
+  return [item.verdict, who].filter(Boolean).join(' · ') || headline(item);
+}

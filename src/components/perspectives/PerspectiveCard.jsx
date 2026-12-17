@@ -14,6 +14,21 @@ export function SchoolTag({ item, large = false }) {
   );
 }
 
+export function VerdictBadge({ item, className = '' }) {
+  if (!item.verdict) return null;
+  return (
+    <span className={`inline-block rounded-md bg-[#111827] px-3 py-1 text-sm font-bold text-white ${className}`}>{item.verdict}</span>
+  );
+}
+
+// Small grey tag for the card type (Historian or Contemporary).
+export function TypeTag({ item }) {
+  if (!item.type) return null;
+  return (
+    <span className="inline-block rounded-full border border-border px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-foreground/65">{item.type}</span>
+  );
+}
+
 export function Evaluation({ item, query = '' }) {
   if (!item.convincing && !item.evaluation) return null;
   return (
@@ -54,7 +69,9 @@ export default function PerspectiveCard({ item, query = '', canManage, onEdit, o
     <article className={`relative flex flex-col gap-3 border bg-card rounded-sm p-6 ${comparing ? 'border-[#1D4ED8] ring-2 ring-[#1D4ED8]/30' : 'border-border'}`}>
       <div className="flex items-start justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
+          <VerdictBadge item={item} />
           <SchoolTag item={item} large />
+          <TypeTag item={item} />
           <span className="inline-block rounded-full border border-border px-3 py-1 text-[11px] font-semibold text-foreground/70">
             <Highlight text={item.topic} query={query} />
           </span>
@@ -72,6 +89,10 @@ export default function PerspectiveCard({ item, query = '', canManage, onEdit, o
 
       {/* the idea comes first; the historian is only an example of the school */}
       <p className="text-[17px] leading-relaxed text-foreground"><Highlight text={item.argument} query={query} /></p>
+
+      {item.reasoning && (
+        <p className="text-sm leading-relaxed text-foreground/75"><span className="font-semibold">Their reasoning:</span> <Highlight text={item.reasoning} query={query} /></p>
+      )}
 
       <Evaluation item={item} query={query} />
 

@@ -1,10 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Copy, Check, Lightbulb, Save, FilePlus2 } from 'lucide-react';
+import { Copy, Check, Lightbulb, Save, FilePlus2, AlertTriangle } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { schoolOf, headline, limitationOf, EXAMPLE_QUESTIONS } from '@/lib/perspectiveTopics';
+import { schoolOf, headline, EXAMPLE_QUESTIONS } from '@/lib/perspectiveTopics';
 import { savePlan, useProgress } from '@/lib/progress';
-import { SchoolTag } from './PerspectiveCard';
+import { SchoolTag, VerdictBadge } from './PerspectiveCard';
 import SavedPlans from './SavedPlans';
 
 const newId = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
@@ -56,24 +56,26 @@ export default function AnswerBuilder({ unit, topic, items, planToOpen, onPlanOp
     return next;
   });
 
+  // each chosen perspective brings its argument, verdict and the student's own saved evidence
   const argument = (item) => {
     const n = notes?.[item.id];
-    return {
-      item,
-      evidence: n?.sup?.length ? n.sup : [],
-      evaluate: n?.ch?.[0] || n?.eval || limitationOf(item) || '',
-    };
+    return { item, sup: n?.sup || [], ch: n?.ch || [] };
   };
   const forArgs = useMemo(() => items.filter((i) => sides[i.id] === 'for').map(argument), [items, sides, notes]); // eslint-disable-line react-hooks/exhaustive-deps
   const againstArgs = useMemo(() => items.filter((i) => sides[i.id] === 'against').map(argument), [items, sides, notes]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // all chosen perspectives reach the same verdict: the plan has no counter-argument yet
+  const chosen = [...forArgs, ...againstArgs];
+  const verdicts = new Set(chosen.map(({ item }) => (item.verdict || '').trim().toLowerCase()));
+  const oneSided = chosen.length > 0 && verdicts.size === 1 && !verdicts.has('');
+
   const planText = () => {
     const block = (title, list) => [
       title,
-      ...(list.length ? list.map(({ item, evidence, evaluate }) => [
-        `- ${schoolOf(item) || 'Unknown'} view: ${headline(item)}`,
-        `  My evidence: ${evidence.length ? evidence.join('; ') : '(add evidence)'}`,
-        `  Evaluate: ${evaluate || '(add a challenge)'}`,
+      ...(list.length ? list.map(({ item, sup, ch }) => [
+        `- ${item.verdict ? `${item.verdict} (${schoolOf(item) || 'school not set'})` : `${schoolOf(item) || 'Unknown'} view`}: ${item.argument || headline(item)}`,
+        `  Evidence that supports: ${sup.length ? sup.join('; ') : '(add evidence)'}`,
+        `  Evidence that challenges: ${ch.length ? ch.join('; ') : '(add evidence)'}`,
       ].join('\n')) : ['- (none chosen)']),
     ].join('\n');
     return [
@@ -102,14 +104,15 @@ export default function AnswerBuilder({ unit, topic, items, planToOpen, onPlanOp
     <div className={`rounded-lg ${tint} p-5 space-y-3`}>
       <p className={`text-xs font-bold uppercase tracking-[0.08em] ${colour}`}>{title}</p>
       {list.length === 0 && <p className="text-sm text-foreground/60">{empty}</p>}
-      {list.map(({ item, evidence, evaluate }) => (
+      {list.map(({ item, sup, ch }) => (
         <div key={item.id} className="rounded-md bg-background p-4 space-y-2 text-sm leading-relaxed">
-          <div className="flex flex-wrap items-center gap-2"><SchoolTag item={item} /><span className="font-semibold">{headline(item)}</span></div>
-          <p><span className="font-semibold">My evidence:</span>{' '}
-            {evidence.length ? evidence.join('; ') : <span className="text-foreground/60">Add evidence in Step 1.</span>}
+          <div className="flex flex-wrap items-center gap-2"><VerdictBadge item={item} /><SchoolTag item={item} /></div>
+          <p className="font-semibold">{item.argument || headline(item)}</p>
+          <p><span className="font-semibold text-[#1D4ED8]">Evidence that supports:</span>{' '}
+            {sup.length ? sup.join('; ') : <span className="text-foreground/60">Open the card in Step 1 to add some.</span>}
           </p>
-          <p className="text-[#9A3412]"><span className="font-semibold">Evaluate:</span>{' '}
-            {evaluate || <span className="text-foreground/60">Add a challenge in Step 1.</span>}
+          <p><span className="font-semibold text-[#C2410C]">Evidence that challenges:</span>{' '}
+            {ch.length ? ch.join('; ') : <span className="text-foreground/60">Open the card in Step 1 to add some.</span>}
           </p>
         </div>
       ))}
@@ -147,8 +150,9 @@ export default function AnswerBuilder({ unit, topic, items, planToOpen, onPlanOp
         <ul className="space-y-2">
           {items.map((item) => (
             <li key={item.id} className="flex flex-wrap items-center gap-3 rounded-md border border-border bg-background px-4 py-3">
+              <VerdictBadge item={item} />
               <SchoolTag item={item} />
-              <span className="flex-1 min-w-[200px] text-sm leading-snug">{headline(item)}</span>
+              <span className="flex-1 min-w-[200px] text-sm leading-snug">{item.argument || headline(item)}</span>
               <div className="flex gap-1.5">
                 <SideButton colour="blue" on={sides[item.id] === 'for'} onClick={() => setSide(item.id, 'for')}>For</SideButton>
                 <SideButton colour="orange" on={sides[item.id] === 'against'} onClick={() => setSide(item.id, 'against')}>Against</SideButton>
@@ -161,6 +165,12 @@ export default function AnswerBuilder({ unit, topic, items, planToOpen, onPlanOp
           ))}
         </ul>
       </div>
+
+      {oneSided && (
+        <p role="status" className="flex items-center gap-2 rounded-lg border border-[#C2410C]/40 bg-orange-50 px-4 py-3 text-sm font-semibold text-[#9A3412]">
+          <AlertTriangle className="w-4 h-4 shrink-0" /> Add a perspective that challenges this view.
+        </p>
+      )}
 
       <div className="grid md:grid-cols-2 gap-4">
         {column('Arguments for', forArgs, 'bg-blue-50', 'text-[#1D4ED8]', 'Choose a perspective that argues for.')}
