@@ -126,9 +126,9 @@ export const TOPIC_QUESTIONS = {
 
 export const PERSPECTIVE_TYPES = ['Historian', 'Contemporary'];
 
-// Question headings for a topic: the set ones first, then any others used on its cards.
-export function questionsFor(topic, items = []) {
-  const set = TOPIC_QUESTIONS[topic] || [];
+// Question headings for a topic: the saved ones (or the defaults) first, then any others used on its cards.
+export function questionsFor(topic, items = [], saved) {
+  const set = saved || TOPIC_QUESTIONS[topic] || [];
   const used = [...new Set(items.filter((i) => i.topic === topic && i.question).map((i) => i.question))];
   return [...set, ...used.filter((q) => !set.includes(q))];
 }
