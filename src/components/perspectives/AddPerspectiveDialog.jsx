@@ -7,6 +7,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { UNITS, PERSPECTIVE_TYPES, questionsFor, cardName } from '@/lib/perspectiveTopics';
+import { useTopicQuestions } from '@/lib/topicQuestions';
 
 // "  structuralist " → "Structuralist"; a typed school that matches a listed one takes the listed spelling,
 // so the same school is never split into two groups.
@@ -20,6 +21,7 @@ function tidySchool(typed, listed) {
 // `items` (optional): the unit's cards, for the question list and the "Challenged by" choice.
 export default function AddPerspectiveDialog({ open, onOpenChange, unit, initial, onSaved, schools = [], items = [] }) {
   const [draft, setDraft] = useState({});
+  const topicQuestions = useTopicQuestions(unit, draft.topic);
   const [saving, setSaving] = useState(false);
   const [ownSchool, setOwnSchool] = useState(false);
   useEffect(() => {
@@ -34,7 +36,7 @@ export default function AddPerspectiveDialog({ open, onOpenChange, unit, initial
   const effectiveUnit = draft.unit || unit;
   const unitSchools = UNITS[effectiveUnit]?.schools || [];
   const schoolOptions = [...unitSchools, ...schools.filter((s) => !unitSchools.includes(s))];
-  const questionOptions = draft.topic ? questionsFor(draft.topic, items) : [];
+  const questionOptions = draft.topic ? questionsFor(draft.topic, items, topicQuestions.list) : [];
   const rivals = items.filter((i) => i.topic === draft.topic && i.id !== draft.id);
 
   const submit = async () => {
