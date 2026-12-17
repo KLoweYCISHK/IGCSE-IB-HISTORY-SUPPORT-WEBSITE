@@ -6,7 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { UNITS, PERSPECTIVE_TYPES, questionsFor, cardName } from '@/lib/perspectiveTopics';
+import { UNITS, questionsFor, cardName } from '@/lib/perspectiveTopics';
 import { useTopicQuestions } from '@/lib/topicQuestions';
 
 // "  structuralist " → "Structuralist"; a typed school that matches a listed one takes the listed spelling,
@@ -51,9 +51,7 @@ export default function AddPerspectiveDialog({ open, onOpenChange, unit, initial
     onSaved();
   };
 
-  // new perspectives must be evaluated; older ones can still be edited without one
-  const evaluated = draft.id || (draft.evaluation || '').trim();
-  const valid = draft.name && draft.topic && draft.argument && effectiveUnit && evaluated;
+  const valid = draft.name && draft.topic && draft.argument && effectiveUnit;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -123,22 +121,6 @@ export default function AddPerspectiveDialog({ open, onOpenChange, unit, initial
             <p className="chrono-eyebrow">Their reasoning</p>
             <Input value={draft.reasoning || ''} onChange={(e) => set('reasoning', e.target.value)} placeholder="One line: the historian's own key evidence" />
           </div>
-          <div className="grid sm:grid-cols-2 gap-4">
-            <div className="space-y-1.5">
-              <p className="chrono-eyebrow">Verdict</p>
-              <Input maxLength={24} value={draft.verdict || ''} onChange={(e) => set('verdict', e.target.value)} placeholder="1–2 words, e.g. Liberator" />
-            </div>
-            <div className="space-y-1.5">
-              <p className="chrono-eyebrow">Type</p>
-              <Select value={draft.type || 'none'} onValueChange={(v) => set('type', v === 'none' ? '' : v)}>
-                <SelectTrigger><SelectValue placeholder="Historian or contemporary" /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="none">Not sure</SelectItem>
-                  {PERSPECTIVE_TYPES.map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
           {rivals.length > 0 && (
             <div className="space-y-1.5">
               <p className="chrono-eyebrow">Challenged by</p>
@@ -151,10 +133,6 @@ export default function AddPerspectiveDialog({ open, onOpenChange, unit, initial
               </Select>
             </div>
           )}
-          <div className="space-y-1.5">
-            <p className="chrono-eyebrow">Evaluation</p>
-            <Textarea rows={4} value={draft.evaluation || ''} onChange={(e) => set('evaluation', e.target.value)} placeholder="How convincing is this perspective? What evidence supports this view? What does it leave out or play down? Who wrote it, when, and why might that shape it?" />
-          </div>
           <div className="space-y-1.5">
             <p className="chrono-eyebrow">Historian</p>
             <Input value={draft.historian ?? draft.name ?? ''} onChange={(e) => setDraft((d) => ({ ...d, historian: e.target.value, name: e.target.value }))} placeholder="Name and date, e.g. Mosse (1958)" />
